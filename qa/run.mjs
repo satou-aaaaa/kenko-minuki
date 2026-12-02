@@ -48,6 +48,10 @@ const FLAG = /治|治療|予防|副作用|安全|安心|天然|自然|ナチュ�
   const longWhy = [], longLook = [], longOpt = [];
   for (const k of G.KINDS) { if ([...k.why].length > 80) longWhy.push(k.id); if ([...k.look].length > 40) longLook.push(k.id); for (let s = 0; s < 200; s++) { const P = G.make(`${k.id}|len${s}`); for (const o of [...P.opts, P.q]) if ([...o].length > 45) longOpt.push(`${k.id}:${o}`); } }
   check("説明は80字以内・ヒントは40字以内・1行は45字以内（やさしい日本語。一文を短く）", !longWhy.length && !longLook.length && !longOpt.length, longWhy.concat(longLook, longOpt.slice(0, 3)).join(","));
+  // 場面の問題（act）で、正解だけがいちばん長い・短い問いが多いと、読まずに長さで当たる（2026-12-02 磨く回：label・c188 は 500/500 で正解だけ最長だった）
+  const lenBias = [];
+  for (const k of G.KINDS) { let n = 0, lo = 0, sh = 0; for (let s = 0; s < 300; s++) { const P = G.make(`${k.id}|lenb${s}`); if (P.type !== "act") break; n++; const o = P.opts.filter((x) => x !== P.ans).map((x) => [...x].length), a = [...P.ans].length; if (a > Math.max(...o)) lo++; if (a < Math.min(...o)) sh++; } if (n && (lo / n > 0.35 || sh / n > 0.35)) lenBias.push(`${k.id}:最長${lo}/${n}・最短${sh}/${n}`); }
+  check("場面の問題は、正解だけがいちばん長い・いちばん短い問いが種類ごとに35%以下（長さで当たらない）", !lenBias.length, lenBias.join(","));
   const okSrc = Object.values(G.SRC).every(([n, u]) => n && /^https:\/\/(www\.caa\.go\.jp|www\.fsc\.go\.jp|www\.food-safety\.caa\.go\.jp|hfnet\.nibn\.go\.jp)\//.test(u));
   check("出典は公的な機関（消費者庁・食品安全委員会・国立健康・栄養研究所）だけ", okSrc);
   check("商品の名前は架空（「株式会社」「®」や実在の会社名を入れない）", G.PRODS.every((p) => !/株式会社|®|™/.test(p.n)));
