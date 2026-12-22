@@ -71,6 +71,12 @@ const FLAG = /治|治療|予防|副作用|安全|安心|天然|自然|ナチュ�
   }
   check("今日の5問（やさしい2・ふつう2・むずかしい1、種類は重ねない）と上級（むずかしい3・今日のむずかしいと別）を3年分作れる", bad.length === 0, bad.slice(0, 5).join(","));
   check("2か月のうちに17種類が全部出る・前の日と同じ組の日が少ない", cover.size === 17 && sameAsPrev < 20, `${cover.size}種類・前の日と同じ ${sameAsPrev}日`);
+  { // 2026-12-24 からの上級は、前の日の上級に出た種類を避ける（むずかしい6種類では今日の1つと前の日の3つを除くと2つしか残らないので、重なるのは1つまで・全体で2割以下）。12/23 までの日の上級は変えない（2026-12-22 磨く回：前は51%が前の日と同じ種類）
+    const kinds = (d) => G.hardTags(d).map((t) => t.split("|")[0]); let same = 0, over = 0, n = 0;
+    for (let i = 1; i < 365 * 3; i++) { const d = new Date(Date.parse("2026-12-24") + i * 864e5).toISOString().slice(0, 10), y = new Date(Date.parse(d) - 864e5).toISOString().slice(0, 10), c = kinds(d).filter((k) => kinds(y).includes(k)).length; same += c; n += 3; if (c > 1) over++; }
+    const old = ["2026-12-09", "2026-11-17", "2026-12-22", "2026-12-23"].map((d) => G.hardTags(d).join()).join(";");
+    check("上級は2026-12-24から前の日の上級と同じ種類が1つまで・全体で2割以下・12/23までの日の上級は元のまま", over === 0 && same / n <= 0.2 && old === "label|2026-12-09:h0,gakkai|2026-12-09:h1,kuni|2026-12-09:h2;c188|2026-11-17:h0,check|2026-11-17:h1,label|2026-11-17:h2;kuni|2026-12-22:h0,gakkai|2026-12-22:h1,check|2026-12-22:h2;gakkai|2026-12-23:h0,c188|2026-12-23:h1,check|2026-12-23:h2", `${over}日・${(same / n * 100).toFixed(1)}%`);
+  }
   // 過去の日の問題が変わらない（data.js を直したときの見張り。値は 2026-11-07 に作ったもの）
   const P0 = G.make(G.dailyTags("2026-11-07")[0]);
   check("第1回（2026-11-07）の1問目が作ったときのまま（並べ替え・削除で過去の日の問題を変えない）", `${P0.kind}:${P0.v}` === PIN, `${P0.kind}:${P0.v}`);
