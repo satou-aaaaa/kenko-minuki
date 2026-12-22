@@ -4,7 +4,7 @@
 //   ad  … 架空の広告・投稿の4行のうち、根拠のない言い回し（1行）を選ぶ
 //   act … 場面を読んで、することを4つから選ぶ
 // 乱数 R は呼ぶ回数が毎回同じになるように使う（sort の比較の中では引かない）。同じ tag なら、どの端末でも同じ問題になる。
-// KINDS・PRODS・NEUTRAL は最後に足すだけにする（並べ替え・削除をすると過去の日の問題が変わる）。
+// KINDS・PRODS・NEUTRAL は最後に足すだけにする（並べ替え・削除をすると過去の日の問題が変わる）。足す種類には since:"YYYY-MM-DD"（出し始める日）を付ける。日の抽選はその日にあった種類だけから選ぶので、過去の日は変わらない。
 (function (root) {
   "use strict";
   const LV = ["やさしい", "ふつう", "むずかしい"];
@@ -153,6 +153,29 @@
       make: act([(p) => `${p.n}を1回だけ買ったつもりが、毎月届く。困ったときは？`, () => "健康食品の買い物で困った。どこに相談できる？"],
         [() => "消費者ホットライン 188 に電話する", () => "188 に電話して、相談窓口を教えてもらう"],
         [() => "あきらめて、言われるままに代金を払い続ける", () => "SNSで同じ目にあった人を探して、返事を待つ", () => "届いた商品を、だれにも言わずに捨てる", () => "広告にあった別の商品を買う"]) },
+    // ---- 2026-12-24 から出す種類（上級の種類を増やす。since。食品安全委員会・消費者庁のページを 2026-12-22 に読んだ） ----
+    { id: "bitamin", lv: 2, name: "「食事だけでは足りない」", src: ["fsc"], since: "2026-12-24",
+      look: "食事で足りているか、確かめて言っていますか。",
+      why: "ふつうに食事をしていれば、ビタミン・ミネラルが足りなくなることはまれです。サプリのとりすぎには注意が必要です。",
+      make: ad("bitamin", [(p) => `食事だけでは足りない！${p.n}で毎日しっかり補給`, () => "ビタミンもミネラルも、サプリで補わないと足りない", () => "食事で足りない栄養は、これで全部とれます"]) },
+    { id: "hinshitsu", lv: 2, name: "「国が品質を保証」", src: ["fsc"], since: "2026-12-24",
+      look: "品質を見ているのは、だれでしょう。",
+      why: "「健康食品」の品質管理は、作る会社に任されています。成分の量が表示とちがう例もあります。",
+      make: ad("hinshitsu", [() => "国が品質を保証しているから、成分の量も確実", () => "国の検査ずみだから、表示どおりの中身です", (p) => `${p.n}は国が品質を管理している商品`]) },
+    { id: "influencer", lv: 2, name: "有名人のおすすめ", src: ["fsc", "unomi"], since: "2026-12-24",
+      look: "だれかに合ったものは、あなたにも合うでしょうか。",
+      why: "だれかに良い健康食品が、あなたにも良いとは限りません。有名人のすすめだけで決めず、目安の量を守ります。",
+      make: ad("influencer", [(p) => `人気の有名人も毎日飲んでいる${p.n}`, () => "あの有名人が愛用！だから私にも合うはず", () => "インフルエンサーおすすめ、目安より多めがコツ"]) },
+    { id: "okikae", lv: 2, name: "3食を置きかえる", src: ["unomi", "hoken"], since: "2026-12-24",
+      look: "食事のことを、どう言っているか見てみましょう。",
+      why: "食事を丸ごと置きかえるのは、うのみの例です。注意書きを読み、食事のバランスを大事にします。",
+      make: ad("okikae", [(p) => `3食${p.n}に置きかえるだけで、栄養はバッチリ`, () => "食事を置きかえるだけ、これだけで健康に", () => "置きかえ食品で、毎日の3食をすませよう"]) },
+    { id: "yomu", lv: 2, name: "注意書きを読む", src: ["unomi", "caa2"], since: "2026-12-24",
+      look: "買ったあと、使う前にすることは何でしょう。",
+      why: "広告に飛びつかず、注意書きを読んでから使います。気になる点は医師・薬剤師に相談しましょう。",
+      make: act([(p) => `「腸活によい」の広告を見て${p.n}を買った。使う前にまずすることは？`, (p) => `${p.n}が届いた。飲み始める前にすることは？`],
+        [() => "注意書きを読み、成分や使い方を確かめる", () => "注意書きを読んで、気になる点は薬剤師に聞く"],
+        [() => "広告どおりに、すぐ飲み始める", () => "目安より多めに飲んで、早く効かせる", () => "広告のよい所だけ読んで、細かい注意書きは飛ばす", () => "口コミがよかったので、そのまま飲む"]) },
   ];
   const BY = Object.fromEntries(KINDS.map((k) => [k.id, k]));
   // 2段目「なぜあやしい？」の3つの分け方（広告の問題だけ）。中身は各種類の why と同じ資料による（2026-11-11 game-dev.md「1問を深くする」）
@@ -162,8 +185,8 @@
     proof: { name: "根拠が弱い", sub: "その証拠では、人に効くとは言えない" },
     myth: { name: "思いこみ", sub: "安全・量・値段・国の関わりを取りちがえる" },
   };
-  const GRP = { cure: "ill", quit: "ill", tokuho: "ill", taiken: "proof", mouse: "proof", kuchikomi: "proof", gakkai: "proof", natural: "myth", more: "myth", price: "myth", kaso: "myth", kuni: "myth" };
-  const kindsOf = (lv) => KINDS.filter((k) => k.lv === lv).map((k) => k.id);
+  const GRP = { bitamin: "myth", hinshitsu: "myth", influencer: "proof", okikae: "myth", cure: "ill", quit: "ill", tokuho: "ill", taiken: "proof", mouse: "proof", kuchikomi: "proof", gakkai: "proof", natural: "myth", more: "myth", price: "myth", kaso: "myth", kuni: "myth" };
+  const kindsOf = (lv, date) => KINDS.filter((k) => k.lv === lv && (!date || !k.since || k.since <= date)).map((k) => k.id);
 
   // part:seedOf:begin（shared-workflows の template/parts/data/seedOf.js の写し。ここでは直さない。node scripts/sync-template.mjs で写す）
   function seedOf(str) { let h = 2166136261; for (const ch of String(str)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -184,12 +207,12 @@
 
   // 今日の5問（やさしい2・ふつう2・むずかしい1）。種類は重ねない
   function dailyTags(date) {
-    const R = rng(seedOf("day:" + date)), e = pickN(R, kindsOf(0), 2), n = pickN(R, kindsOf(1), 2), h = pickN(R, kindsOf(2), 1);
+    const R = rng(seedOf("day:" + date)), e = pickN(R, kindsOf(0, date), 2), n = pickN(R, kindsOf(1, date), 2), h = pickN(R, kindsOf(2, date), 1);
     return [...e, ...n, ...h].map((id, i) => `${id}|${date}:d${i}`);
   }
   // 上級の3問（むずかしいだけ・今日の5問のむずかしいとは別の種類）
   function hardOld(date) {
-    const dh = dailyTags(date)[4].split("|")[0], R = rng(seedOf("hard:" + date)), h = pickN(R, kindsOf(2).filter((x) => x !== dh), 3);
+    const dh = dailyTags(date)[4].split("|")[0], R = rng(seedOf("hard:" + date)), h = pickN(R, kindsOf(2, date).filter((x) => x !== dh), 3);
     return h.map((id, i) => `${id}|${date}:h${i}`);
   }
   // 2026-12-24 からの上級は、前の日の上級に出た種類を出さず、前の2日に出ていない種類を先に選ぶ（それより前の日は変えない）。
@@ -204,7 +227,7 @@
       const kOf = (x) => (x < NEW_HARD ? hardOld(x) : hmemo[x]).map((t) => t.split("|")[0]);
       const y1 = new Set(kOf(dayAdd(d, -1))), y2 = new Set(kOf(dayAdd(d, -2)));
       const dh = dailyTags(d)[4].split("|")[0], R = rng(seedOf("hard:" + d));
-      const all = pickN(R, kindsOf(2).filter((x) => x !== dh), kindsOf(2).length), pool = all.filter((x) => !y1.has(x)); // 今日の1つと前の日の3つを除いても、3つ以上残る
+      const all = pickN(R, kindsOf(2, d).filter((x) => x !== dh), kindsOf(2, d).length), pool = all.filter((x) => !y1.has(x)); // 今日の1つと前の日の3つを除いても、3つ以上残る
       const h = [...pool.filter((x) => !y2.has(x)), ...pool.filter((x) => y2.has(x)), ...all.filter((x) => y1.has(x))].slice(0, 3);
       hmemo[d] = h.map((id, i) => `${id}|${d}:h${i}`);
     }
