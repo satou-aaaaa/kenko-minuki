@@ -1,4 +1,4 @@
-// 健康情報みぬきの検査。問題の作り方（17種類×3000問：選び肢4つ・答えは1つ・ふつうの行にあやしい言葉が無い・出典がある）・
+// 健康情報みぬきの検査。問題の作り方（22種類×3000問：選び肢4つ・答えは1つ・ふつうの行にあやしい言葉が無い・出典がある）・
 // 今日の5問と上級の組み方（3年分）・とことんの並び（何百回作って1回の中で重ならない）・通しで遊ぶ・まちがい・ヒント・続きから・
 // 上級・練習・とことん・見抜き帳・実績・カレンダー・あとから・文字の大きさ・言い方（医療の助言をしない）・スマホ幅・PWA・引き継ぎ・見やすさを確かめる。
 // 使い方: node qa/run.mjs   失敗があれば終了コード 1。結果は qa-report/report.md。
@@ -21,7 +21,7 @@ const G = createRequire(import.meta.url)(path.join(root, "data.js"));
 const PIN = "taiken:4:1"; // 第1回の1問目（変わったら過去の日の問題が変わった印）
 // ---- 1. 問題の作り方（ブラウザを使わない）----
 // あやしい言い回しの目印（ゲームとは別に書いた単純な言葉の一覧）。ふつうの行には1つも無く、あやしい行には必ず1つある
-const FLAG = /治|治療|予防|副作用|安全|安心|天然|自然|ナチュラル|薬をやめ|お薬は|薬にたよらず|一本に|声|喜び|愛用者|マウス|試験管|動物実験|倍|飲むほど|3倍|高級|値段|口コミ|話題|止まらない|これさえ|これだけ|飲むだけ|いらない|国が|国の|お墨付き|保証|トクホ|特定保健用|学会|研究/;
+const FLAG = /治|治療|予防|副作用|安全|安心|天然|自然|ナチュラル|薬をやめ|お薬は|薬にたよらず|一本に|声|喜び|愛用者|マウス|試験管|動物実験|倍|飲むほど|3倍|高級|値段|口コミ|話題|止まらない|これさえ|これだけ|飲むだけ|いらない|国が|国の|お墨付き|保証|トクホ|特定保健用|学会|研究|足りない|有名人|インフルエンサー|置きかえ|置き換え|検査ずみ/;
 {
   const bad = {}, seen = {}, N = 3000;
   for (const k of G.KINDS) {
@@ -44,7 +44,7 @@ const FLAG = /治|治療|予防|副作用|安全|安心|天然|自然|ナチュ�
   check(`問題：${G.KINDS.length}種類×${N}問で、選び肢4つ・答えは1つ・ふつうの行にあやしい言葉が無い・出典がある`, Object.keys(bad).length === 0, JSON.stringify(bad));
   const total = Object.values(seen).reduce((a, s) => a + s.size, 0), few = G.KINDS.filter((k) => seen[k.id].size < 30).map((k) => `${k.id}:${seen[k.id].size}`);
   check("問題の数：全部で300通り以上・どの種類も30通り以上（好きなだけ遊んでも同じ問題が続かない。game-dev.md F6）", total >= 300 && few.length === 0, `${total}通り ${few.join(",")}`);
-  check("問題：種類は17（やさしい4・ふつう7・むずかしい6）", G.KINDS.length === 17 && [0, 1, 2].map((l) => G.kindsOf(l).length).join() === "4,7,6");
+  check("問題：種類は22（やさしい4・ふつう7・むずかしい11）", G.KINDS.length === 22 && [0, 1, 2].map((l) => G.kindsOf(l).length).join() === "4,7,11");
   const longWhy = [], longLook = [], longOpt = [];
   for (const k of G.KINDS) { if ([...k.why].length > 80) longWhy.push(k.id); if ([...k.look].length > 40) longLook.push(k.id); for (let s = 0; s < 200; s++) { const P = G.make(`${k.id}|len${s}`); for (const o of [...P.opts, P.q]) if ([...o].length > 45) longOpt.push(`${k.id}:${o}`); } }
   check("説明は80字以内・ヒントは40字以内・1行は45字以内（やさしい日本語。一文を短く）", !longWhy.length && !longLook.length && !longOpt.length, longWhy.concat(longLook, longOpt.slice(0, 3)).join(","));
@@ -70,12 +70,17 @@ const FLAG = /治|治療|予防|副作用|安全|安心|天然|自然|ナチュ�
     if (i < 60) [...dk, ...hk].forEach((k) => cover.add(k));
   }
   check("今日の5問（やさしい2・ふつう2・むずかしい1、種類は重ねない）と上級（むずかしい3・今日のむずかしいと別）を3年分作れる", bad.length === 0, bad.slice(0, 5).join(","));
-  check("2か月のうちに17種類が全部出る・前の日と同じ組の日が少ない", cover.size === 17 && sameAsPrev < 20, `${cover.size}種類・前の日と同じ ${sameAsPrev}日`);
+  check("2か月のうちに22種類が全部出る・前の日と同じ組の日が少ない", cover.size === 22 && sameAsPrev < 20, `${cover.size}種類・前の日と同じ ${sameAsPrev}日`);
   { // 2026-12-24 からの上級は、前の日の上級に出た種類を避ける（むずかしい6種類では今日の1つと前の日の3つを除くと2つしか残らないので、重なるのは1つまで・全体で2割以下）。12/23 までの日の上級は変えない（2026-12-22 磨く回：前は51%が前の日と同じ種類）
     const kinds = (d) => G.hardTags(d).map((t) => t.split("|")[0]); let same = 0, over = 0, n = 0;
     for (let i = 1; i < 365 * 3; i++) { const d = new Date(Date.parse("2026-12-24") + i * 864e5).toISOString().slice(0, 10), y = new Date(Date.parse(d) - 864e5).toISOString().slice(0, 10), c = kinds(d).filter((k) => kinds(y).includes(k)).length; same += c; n += 3; if (c > 1) over++; }
     const old = ["2026-12-09", "2026-11-17", "2026-12-22", "2026-12-23"].map((d) => G.hardTags(d).join()).join(";");
     check("上級は2026-12-24から前の日の上級と同じ種類が1つまで・全体で2割以下・12/23までの日の上級は元のまま", over === 0 && same / n <= 0.2 && old === "label|2026-12-09:h0,gakkai|2026-12-09:h1,kuni|2026-12-09:h2;c188|2026-11-17:h0,check|2026-11-17:h1,label|2026-11-17:h2;kuni|2026-12-22:h0,gakkai|2026-12-22:h1,check|2026-12-22:h2;gakkai|2026-12-23:h0,c188|2026-12-23:h1,check|2026-12-23:h2", `${over}日・${(same / n * 100).toFixed(1)}%`);
+  }
+  { // 上級の種類を足した（12-23 までは6・12-24 から11。足した5つは消費者庁・食品安全委員会のページで確かめた）。12-26 以降は前の日の上級と同じ種類が出ない
+    let ov = 0, pk = null;
+    for (let i = 0; i < 365; i++) { const d = new Date(Date.parse("2026-12-26") + i * 864e5).toISOString().slice(0, 10), ks = G.hardTags(d).map((t) => t.split("|")[0]); if (pk) ov += ks.filter((k) => pk.includes(k)).length; pk = ks; }
+    check(`上級の種類を足した（12-23 は ${G.kindsOf(2, "2026-12-23").length}・12-24 から ${G.kindsOf(2, "2026-12-24").length}）・12-26 以降は前の日の上級と同じ種類が ${ov} 回`, G.kindsOf(2, "2026-12-23").length === 6 && G.kindsOf(2, "2026-12-24").length === 11 && ov === 0, String(ov));
   }
   // 過去の日の問題が変わらない（data.js を直したときの見張り。値は 2026-11-07 に作ったもの）
   const P0 = G.make(G.dailyTags("2026-11-07")[0]);
