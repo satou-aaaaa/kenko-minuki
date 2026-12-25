@@ -50,14 +50,19 @@
   // part:ri:begin（shared-workflows の template/parts/data/ri.js の写し。ここでは直さない。node scripts/sync-template.mjs で写す）
   const ri = (R, a, b) => a + Math.floor(R() * (b - a + 1));
   // part:ri:end
+  // part:freshTag:begin（shared-workflows の template/parts/data/freshTag.js の写し）
+  function freshTag(tag, from) { const m = /\|(\d{4}-\d\d-\d\d):/.exec(String(tag || "")); return !m || m[1] >= from; }
+  // part:freshTag:end
   const pick = (R, arr) => arr[Math.floor(R() * arr.length)];
   const pickN = (R, arr, n) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); };
   const shuffle = (R, arr) => pickN(R, arr, arr.length);
 
   // 広告の問題：言い回しの候補 say から1つ（あやしい行）＋ふつうの行3つ
-  function ad(id, say) {
-    return (R) => {
-      const p = pick(R, PRODS), media = pick(R, MEDIA), si = ri(R, 0, say.length - 1), flag = say[si](p);
+  // alt = { from, say }：from 以降の日（と日付の無い練習・とことん）は say の代わりに alt.say を使う（同じ数・同じ意味で言い回しだけ変える。過去の日は変えない）
+  function ad(id, say, alt) {
+    return (R, tag) => {
+      const use = alt && freshTag(tag, alt.from) ? alt.say : say;
+      const p = pick(R, PRODS), media = pick(R, MEDIA), si = ri(R, 0, use.length - 1), flag = use[si](p);
       const ok = NEUTRAL.filter((x) => !(x.x || []).includes(id)), lines = pickN(R, ok, 3).map((x) => x.t(p));
       return { type: "ad", media, prod: p.n, q: "根拠のない言い回しは、どの行？", opts: shuffle(R, [flag, ...lines]), ans: flag, v: `${PRODS.indexOf(p)}:${si}` };
     };
@@ -80,7 +85,9 @@
     { id: "natural", lv: 0, name: "「天然だから安全」", src: ["fsc"],
       look: "「安全」「安心」を、何を理由に言っているか見てみましょう。",
       why: "「天然」「自然」は安全という意味ではありません。天然の毒もたくさんあります。食品でも体に合わず、具合が悪くなった人がいます。",
-      make: ad("natural", [() => "天然成分100%だから副作用の心配なし", () => "自然のものなので、だれが飲んでも安全です", () => "ナチュラル素材だから、たくさん飲んでも安心"]) },
+      make: ad("natural", [() => "天然成分100%だから副作用の心配なし", () => "自然のものなので、だれが飲んでも安全です", () => "ナチュラル素材だから、たくさん飲んでも安心"],
+        // 2026-12-27 から：「でも」を含む選び肢が全部正解だった（27/27。言葉で当たる）ので、同じ意味で「でも」を使わない言い方にする
+        { from: "2026-12-27", say: [() => "天然成分100%だから副作用の心配なし", () => "自然のものなので、どなたにも安全です", () => "ナチュラル素材だから、たくさん飲んで安心"] }) },
     { id: "quit", lv: 0, name: "「薬はもう要らない」", src: ["fsc", "caa2"],
       look: "お医者さんの薬のことを言っている行を見てみましょう。",
       why: "健康食品は薬の代わりになりません。自分の判断で薬をやめるのは危険です。薬のことは医師・薬剤師に相談しましょう。",
@@ -199,7 +206,7 @@
   function make(tag) {
     const [kind] = String(tag).split("|"), k = BY[kind];
     if (!k) return null;
-    const p = k.make(rng(seedOf(tag)));
+    const p = k.make(rng(seedOf(tag)), tag);
     return { tag, kind, lv: k.lv, name: k.name, look: k.look, why: k.why, src: k.src.map((s) => SRC[s]), grp: GRP[kind] || null, ...p };
   }
   // 同じ問題かを見分ける鍵（種類・商品・言い回し・選び肢の組）

@@ -85,6 +85,11 @@ const FLAG = /治|治療|予防|副作用|安全|安心|天然|自然|ナチュ�
   // 過去の日の問題が変わらない（data.js を直したときの見張り。値は 2026-11-07 に作ったもの）
   const P0 = G.make(G.dailyTags("2026-11-07")[0]);
   check("第1回（2026-11-07）の1問目が作ったときのまま（並べ替え・削除で過去の日の問題を変えない）", `${P0.kind}:${P0.v}` === PIN, `${P0.kind}:${P0.v}`);
+  { // 2026-12-27 から「天然だから安全」の選び肢に「でも」を入れない（27/27 が正解で、言葉で当たった。過去の日と同じ日は元のまま）
+    const has = (t) => G.make(t).opts.some((o) => o.includes("でも")), past = Array.from({ length: 60 }, (_, i) => `natural|2026-11-${String(7 + (i % 20)).padStart(2, "0")}:d${i}`);
+    const fresh = Array.from({ length: 200 }, (_, i) => `natural|2027-01-${String(1 + (i % 28)).padStart(2, "0")}:d${i}`).concat(Array.from({ length: 100 }, (_, i) => `natural|p${i}`), ["natural|2026-12-27:d0", "natural|2026-12-28:d1"]);
+    check("「天然だから安全」：12-27 から「でも」を含む選び肢が 0（練習も）・12-26 以前は元の言い回しのまま", fresh.every((t) => !has(t)) && past.some(has) && G.make("natural|2026-12-26:d0").opts.join() === G.make("natural|2026-12-26:d0").opts.join());
+  }
 }
 
 // ---- 2. ファイルの中身 ----
