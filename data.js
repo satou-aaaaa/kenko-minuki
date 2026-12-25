@@ -50,7 +50,7 @@
   // part:ri:begin（shared-workflows の template/parts/data/ri.js の写し。ここでは直さない。node scripts/sync-template.mjs で写す）
   const ri = (R, a, b) => a + Math.floor(R() * (b - a + 1));
   // part:ri:end
-  // part:freshTag:begin（shared-workflows の template/parts/data/freshTag.js の写し）
+  // part:freshTag:begin（shared-workflows の template/parts/data/freshTag.js の写し。ここでは直さない。node scripts/sync-template.mjs で写す）
   function freshTag(tag, from) { const m = /\|(\d{4}-\d\d-\d\d):/.exec(String(tag || "")); return !m || m[1] >= from; }
   // part:freshTag:end
   const pick = (R, arr) => arr[Math.floor(R() * arr.length)];
